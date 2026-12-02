@@ -170,7 +170,7 @@ def grafico_speedup_svg(filas: List[FilaMetrica]) -> str:
     # `default=1` evita `ValueError: max() arg is an empty sequence` si
     # `filas` llega vacio (p. ej. un benchmark con --workers sin valores):
     # el caso vacio en si lo maneja `grafico_svg_barras`, pero este max()
-    # se evalua ANTES de llegar a esa guarda (docs/ANALISIS_PROYECTO.md).
+    # se evalua ANTES de llegar a esa guarda.
     max_n = max((f.num_trabajadores for f in filas), default=1) or 1
     return grafico_svg_barras(
         etiquetas, valores,

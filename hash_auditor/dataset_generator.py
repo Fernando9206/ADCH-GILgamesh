@@ -178,7 +178,7 @@ def _validar_consistencia_algoritmo(objetivos: List[RegistroObjetivo], ruta: Pat
     algoritmo declarado para ese registro (RF-07). Si no coincide, falla
     de forma clara e inmediata en vez de dejar que la auditoria corra y
     "silenciosamente" recupere 0 contraseñas por un desajuste de
-    algoritmo (bug detectado en docs/ANALISIS_PROYECTO.md §3.5).
+    algoritmo.
     """
     for obj in objetivos:
         esperado = tamano_hash_hex(obj.algoritmo)
@@ -253,7 +253,7 @@ def cargar_objetivos_texto(ruta: str | Path) -> List[RegistroObjetivo]:
         # puede terminar vacio sin que se detecte. A diferencia de
         # `cargar_objetivos_csv` (que ya fallaba en este caso), esta rama
         # no lanzaba error: se corrige para que ambos loaders sean
-        # consistentes (docs/ANALISIS_PROYECTO.md).
+        # consistentes.
         raise ValueError(
             f"El archivo de hashes objetivo '{ruta}' no contiene ningun hash valido "
             "(solo comentarios o lineas vacias)."

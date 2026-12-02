@@ -17,7 +17,7 @@ class TestGraficoSvgBarras(unittest.TestCase):
             grafico_svg_barras(["a", "b"], [1.0], "titulo")
 
     def test_lista_vacia_no_lanza_zero_division(self):
-        # Edge case detectado en docs/ANALISIS_PROYECTO.md: antes
+        # Edge case: antes
         # `area_ancho / n` lanzaba ZeroDivisionError con listas vacias.
         svg = grafico_svg_barras([], [], "sin datos")
         self.assertIn("<svg", svg)
@@ -42,7 +42,7 @@ class TestGraficoSvgBarras(unittest.TestCase):
 
 class TestGraficosDeAltoNivelConListaVacia(unittest.TestCase):
     """
-    Regresion para el edge case de Revision 3 (docs/ANALISIS_PROYECTO.md):
+    Regresion para el edge case de Revision 3:
     `grafico_speedup_svg([])` llamaba `max(...)` sobre un generador vacio
     ANTES de llegar a la guarda de lista vacia de `grafico_svg_barras`,
     lanzando `ValueError: max() arg is an empty sequence`.

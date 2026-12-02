@@ -34,8 +34,7 @@ ALGORITMO = "sha256"
 # antes de que el proceso/hilo principal tenga su primer turno de CPU
 # para leer `result_queue` y activar `stop_event`: en ese caso no hay
 # nada "temprano" que detener, simplemente ya no queda trabajo (esto
-# causo un test flaky tanto en hilos como, mas tarde, en procesos -- ver
-# docs/ANALISIS_PROYECTO.md). Con 3000 palabras el espacio de busqueda es
+# causo un test flaky tanto en hilos como, mas tarde, en procesos). Con 3000 palabras el espacio de busqueda es
 # lo bastante grande como para dejar un margen real y confiable donde
 # observar la parada temprana, sin que la prueba deje de correr en bien
 # menos de un segundo en el caso normal.
@@ -43,7 +42,7 @@ PALABRAS_GRANDES = [f"clave{i:04d}" for i in range(3000)]
 
 # Las bitacoras de estas pruebas son archivos de descarte: antes se
 # escribian en `results/_test_bitacora_*.log` y quedaban como basura tras
-# correr la suite (docs/ANALISIS_PROYECTO.md). Se usa un directorio
+# correr la suite. Se usa un directorio
 # temporal del sistema operativo, creado una vez para todo el modulo
 # (en `setUpModule`, no al importar) y borrado automaticamente al
 # terminar, sin tocar `results/`.
@@ -107,7 +106,7 @@ class TestParadaTemprana(unittest.TestCase):
         # tenga su primer turno de CPU para leer `result_queue` y activar
         # `stop_event` -- sin que haya nada "temprano" que detener. Esto
         # causo un fallo intermitente real en una corrida en vivo de la
-        # suite (docs/ANALISIS_PROYECTO.md, Revision 3). Con 3000 palabras
+        # suite (Revision 3). Con 3000 palabras
         # el margen es real y confiable, y la prueba sigue corriendo en
         # bien menos de un segundo en el caso normal.
         objetivos = [_objetivo("u1", "clave0000"), _objetivo("u2", "clave0001")]

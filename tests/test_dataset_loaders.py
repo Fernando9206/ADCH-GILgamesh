@@ -55,7 +55,7 @@ class TestCargaTexto(unittest.TestCase):
             cargar_objetivos_texto(ruta)
 
     def test_archivo_solo_con_comentarios_lanza_error(self):
-        # Edge case detectado en docs/ANALISIS_PROYECTO.md: un archivo con
+        # Edge case: un archivo con
         # solo comentarios no esta "vacio" (tiene lineas), pero tampoco
         # contiene ningun hash valido -- debe fallar igual que un CSV vacio.
         ruta = self.dir / "solo_comentarios.txt"

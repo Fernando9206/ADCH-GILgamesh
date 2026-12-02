@@ -27,7 +27,7 @@ GIL), y puede incluso no haber mejora alguna.
 
 Este modulo permite MEDIR esa diferencia empiricamente (RF-12) comparando
 tres filas en la misma tabla de resultados: `secuencial`, `hilos (N)` y
-`procesos (N)`. Ver docs/ARQUITECTURA.md §7 para el analisis esperado.
+`procesos (N)`.
 """
 
 from __future__ import annotations
@@ -84,8 +84,7 @@ def _hilo_productor(
         # entregar el poison pill hasta que haya espacio, en vez de
         # rendirse tras un unico timeout (lo que podia dejar a un hilo
         # esperando para siempre si la cola seguia llena, sin que
-        # `stop_event` se hubiera activado -- livelock detectado en
-        # docs/ANALISIS_PROYECTO.md). Si `stop_event` SI esta activo, los
+        # `stop_event` se hubiera activado -- livelock). Si `stop_event` SI esta activo, los
         # hilos ya estan saliendo por la señal de parada temprana y no
         # dependen del pill, asi que no se fuerza la entrega.
         for _ in range(num_trabajadores):

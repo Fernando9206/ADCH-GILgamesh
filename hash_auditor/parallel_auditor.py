@@ -3,7 +3,7 @@ parallel_auditor.py
 ---------------------
 Auditor en modo PARALELO mediante `multiprocessing` (RF-05, RF-06).
 
-Arquitectura (ver tambien docs/ARQUITECTURA.md):
+Arquitectura:
 
     Proceso Productor                         Procesos Trabajadores (1..N)
     ------------------                         -----------------------------
@@ -104,7 +104,7 @@ def _proceso_productor(
         # entonces sondeando una cola vacia para siempre (ni stop_event
         # se activa, porque la auditoria termino por agotar el espacio de
         # busqueda, no por descifrar el 100%), y el colector nunca ve a
-        # todos los procesos terminar -> livelock (docs/ANALISIS_PROYECTO.md).
+        # todos los procesos terminar -> livelock.
         # Como el Productor ya generó todo el trabajo, los trabajadores
         # siguen activos consumiendo la cola, por lo que siempre se libera
         # espacio: este bucle no puede quedarse esperando indefinidamente

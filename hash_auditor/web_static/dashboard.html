@@ -1346,7 +1346,7 @@
             document.getElementById('insightGilFoot').textContent =
                 `N=${sameN.workers}: ${sameN.tiempo.toFixed(2)} s. Mejor caso con hilos: ${bestThread.speedup.toFixed(2)}× (N=${bestThread.workers}).`;
 
-            // 1.19× (antes) es una medición documentada en docs/ARQUITECTURA.md sobre la corrida extendida.
+            // 1.19× (antes) es una medición previa sobre la corrida extendida.
             document.getElementById('insightAmdahl').textContent =
                 extendida ? `1.19× → ${bestProc.speedup.toFixed(2)}×` : 'No comparable';
             document.getElementById('insightAmdahlFoot').textContent = extendida

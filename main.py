@@ -89,8 +89,7 @@ def _cargar_objetivos(args: argparse.Namespace):
     Carga los objetivos desde --objetivos (CSV o TXT, RF-01/RF-07) o, si no
     se especifico, genera un dataset nuevo en memoria. Valida SIEMPRE que
     el algoritmo pedido coincida con el de los hashes cargados, en vez de
-    dejar que la auditoria corra y recupere 0/N credenciales en silencio
-    (bug detectado en docs/ANALISIS_PROYECTO.md §3.5).
+    dejar que la auditoria corra y recupere 0/N credenciales en silencio.
     """
     algoritmo = normalizar_algoritmo(args.algoritmo)
     if args.objetivos:
@@ -208,8 +207,7 @@ def cmd_benchmark(args: argparse.Namespace) -> None:
     # ya que exploran el espacio completo sin la limitacion del GIL), la
     # que uso MAS trabajadores como referencia de credenciales para el
     # reporte. Antes, `max()` devolvia el primer empate (siempre N=1),
-    # atribuyendo todos los hallazgos a un unico worker (bug corregido,
-    # ver docs/ANALISIS_PROYECTO.md §3.1).
+    # atribuyendo todos los hallazgos a un unico worker (bug corregido).
     candidatos_reporte = [r for r in resultados if r.modo == "procesos"]
     mejor_resultado = max(candidatos_reporte, key=lambda r: (r.descifrados, r.num_trabajadores))
 
