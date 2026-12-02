@@ -267,7 +267,7 @@ def construir_parser() -> argparse.ArgumentParser:
     p_audit.add_argument("--diccionario", default=str(DICCIONARIO_DEFECTO))
     p_audit.add_argument("--batch-size", "--tam-lote-palabras", dest="batch_size", type=int,
                           default=DEFAULT_TAM_LOTE_PALABRAS,
-                          help="Palabras base por lote de trabajo (no candidatos: ver docs/ARQUITECTURA.md)")
+                          help="Palabras base por lote de trabajo (no candidatos)")
     p_audit.add_argument("--extendido", action="store_true", help="Motor de mutaciones mas exhaustivo (mas lento)")
     p_audit.set_defaults(func=cmd_audit)
 

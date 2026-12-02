@@ -19,20 +19,30 @@ Desarrollado **100% con bibliotecas estándar de Python** (`hashlib`,
 `multiprocessing`, `threading`, `queue`, `time`, `csv`, `argparse`,
 `random`, `unittest`) — sin dependencias externas (RNF-01).
 
-> **Revisión técnica:** este proyecto fue auditado a fondo contra la
-> rúbrica del profesor y se corrigieron todos los hallazgos — ver
-> [docs/ANALISIS_PROYECTO.md](docs/ANALISIS_PROYECTO.md) (diagnóstico
-> original) y [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) §6-9
-> (correcciones aplicadas: cuello de botella del Productor, bugs de
-> concurrencia, y el contraste Hilos vs. Procesos frente al GIL).
+## Inicio rápido
+
+Solo necesitas Python 3.10 o superior (no hay que instalar paquetes).
+
+```powershell
+git clone https://github.com/Fernando9206/ADCH-GILgamesh.git
+cd ADCH-GILgamesh
+python main.py ui
+```
+
+El último comando abre el dashboard en el navegador
+(`http://127.0.0.1:8000`). Se detiene con `Ctrl+C`.
+
+La carpeta `results/` no viene en el repositorio: se crea sola al ejecutar el
+programa. Por eso, la primera vez el dashboard no muestra métricas guardadas;
+aparecen después de ejecutar un benchmark.
 
 ---
 
 ## 1. Estructura del proyecto
 
 ```
-Proyecto/
-├── main.py                        # CLI principal (generate-dataset / audit / benchmark)
+ADCH-GILgamesh/
+├── main.py                        # CLI principal (generate-dataset / audit / benchmark / ui)
 ├── hash_auditor/
 │   ├── hash_engine.py              # Motor multi-algoritmo + autodeteccion (RF-07)
 │   ├── dictionary.py               # Diccionario base + motor de mutaciones (RF-03)
@@ -43,15 +53,14 @@ Proyecto/
 │   ├── auditors.py                 # Fachada POO: BaseAuditor + 3 subclases (RNF-05)
 │   ├── metrics.py                  # Speedup, eficiencia, throughput (RF-11, RF-12)
 │   ├── charts.py                   # Graficas SVG sin dependencias externas
-│   └── report_generator.py         # Reporte de vulnerabilidad (RF-13)
+│   ├── report_generator.py         # Reporte de vulnerabilidad (RF-13)
+│   ├── web_ui.py                   # Servidor local del dashboard (HTTP + SSE)
+│   └── web_static/dashboard.html   # Interfaz visual del dashboard
 ├── tests/                          # Suite de pruebas automatizadas (unittest)
 ├── data/
 │   ├── diccionario_base.txt        # ~340 contraseñas/palabras comunes
 │   └── hashes_objetivo.csv         # Dataset de ejemplo ya generado
-├── results/                        # Salidas: reportes, metricas, bitacoras, graficas/
-└── docs/
-    ├── ARQUITECTURA.md             # Diagrama, justificacion de diseño y analisis Amdahl/GIL
-    └── ANALISIS_PROYECTO.md        # Auditoria tecnica que origino las correcciones
+└── results/                        # Se genera al ejecutar (no se sube a Git)
 ```
 
 ## 2. Requisitos
@@ -164,13 +173,14 @@ no deseas abrir el navegador automáticamente.
 
 ## 4. Interpretación de resultados
 
-Ver `docs/ARQUITECTURA.md` §6-8 para el análisis completo de por qué el
-*Speedup* no crece linealmente con el número de trabajadores, y por qué
-**hilos** (`threading`) prácticamente no mejora el tiempo frente a
-secuencial mientras que **procesos** (`multiprocessing`) sí lo hace de
-forma clara — es el efecto directo del *Global Interpreter Lock* (GIL) de
-Python sobre cargas CPU-bound, y es exactamente el análisis que se espera
-documentar en el informe técnico.
+- **Speedup** = tiempo secuencial / tiempo paralelo. **Eficiencia** =
+  Speedup / número de trabajadores.
+- Los **hilos** (`threading`) casi no mejoran el tiempo frente al modo
+  secuencial: el *Global Interpreter Lock* (GIL) de Python limita el
+  paralelismo en tareas que consumen CPU, como esta.
+- Los **procesos** (`multiprocessing`) sí reducen el tiempo en búsquedas
+  grandes, aunque no de forma lineal: crear procesos y comunicarlos tiene un
+  costo, y en búsquedas pequeñas puede pesar más que la ganancia.
 
 Las contraseñas de nivel "fuerte" (aleatorias, 16 caracteres) **no se
 recuperan nunca**: están deliberadamente fuera del espacio de búsqueda del
@@ -197,17 +207,3 @@ real sigue siendo la mejor defensa frente a un ataque de diccionario.
 | RNF-01 Solo bibliotecas estándar | todo el proyecto (incl. `charts.py`: SVG a mano) |
 | RNF-02 Integridad de datos concurrente | `construir_mapa_objetivos` + dedup en colectores (ver tests) |
 | RNF-05 Diseño orientado a objetos | `auditors.py`: `BaseAuditor` (ABC) + 3 subclases |
-
-## 6. Plan de pruebas sugerido para el informe
-
-1. `python -m unittest discover -s tests -v` — evidencia de pruebas automatizadas.
-2. Ejecutar `benchmark` con un dataset pequeño (n=10-15) sin `--extendido`
-   para mostrar un caso rápido en vivo durante la presentación.
-3. Ejecutar `benchmark` con `--extendido --workers 1 2 4 8` como corrida
-   oficial de métricas — capturar la tabla, el análisis GIL vs. procesos
-   impreso en consola, y las gráficas SVG generadas en `results/graficas/`.
-4. Repetir el paso 3 con otro algoritmo (`--algoritmo md5` o `--algoritmo
-   sha512`) para mostrar el soporte multi-algoritmo (RF-07).
-5. Incluir en el documento técnico: la tabla comparativa, las gráficas SVG,
-   el análisis de Speedup/Eficiencia/GIL (`docs/ARQUITECTURA.md` §6-8) y el
-   reporte de vulnerabilidad generado (`results/reporte_vulnerabilidad.md`).

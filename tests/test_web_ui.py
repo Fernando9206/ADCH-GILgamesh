@@ -84,7 +84,11 @@ class TestWebUIDashboard(unittest.TestCase):
         self.assertGreater(data["system"]["total_candidates_normal"], 0)
         self.assertGreater(data["system"]["total_candidates_extendido"], data["system"]["total_candidates_normal"])
         self.assertGreater(len(data["accounts"]), 0)
-        self.assertGreater(len(data["benchmark"]), 0)
+        # results/ no se versiona: en un clon nuevo todavia no hay metricas.
+        if (self.tmp_results / "metricas_comparativas.csv").exists():
+            self.assertGreater(len(data["benchmark"]), 0)
+        else:
+            self.assertEqual(len(data["benchmark"]), 0)
 
     def test_auditoria_real_emite_eventos_sse(self):
         eventos: list[tuple[str, dict]] = []

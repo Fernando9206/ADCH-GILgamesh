@@ -18,3 +18,21 @@ Thumbs.db
 
 # Archivos temporales de pruebas
 results/_test_*
+
+# Salidas generadas por el programa
+results/
+
+# Documentos (solo se versiona el README)
+*.md
+!/README.md
+*.pdf
+*.docx
+*.pptx
+
+# Herramientas y archivos locales
+.agents/
+.claude/
+.codex/
+.impeccable/
+skills-lock.json
+dashboard_mockup_v3.html
