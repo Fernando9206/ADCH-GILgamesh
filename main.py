@@ -10,6 +10,7 @@ Subcomandos:
   benchmark           Ejecuta secuencial + hilos(1,2,4,8) + procesos(1,2,4,8),
                        calcula metricas comparativas, genera el reporte final
                        y las graficas SVG.
+  ui                  Inicia el Dashboard Web local (100% Python stdlib).
 
 Ejemplos (PowerShell, desde la carpeta del proyecto):
 
@@ -17,6 +18,7 @@ Ejemplos (PowerShell, desde la carpeta del proyecto):
   python main.py audit --modo procesos --workers 4 --algoritmo sha256
   python main.py audit --modo hilos --workers 4 --algoritmo sha256
   python main.py benchmark --algoritmo sha256 --workers 1 2 4 8 --extendido
+  python main.py ui --port 8000
 """
 
 from __future__ import annotations
@@ -43,6 +45,7 @@ from hash_auditor.report_generator import (
     exportar_metricas_csv,
     generar_reporte_markdown,
 )
+from hash_auditor.web_ui import iniciar_servidor_web
 
 RAIZ = Path(__file__).resolve().parent
 DICCIONARIO_DEFECTO = RAIZ / "data" / "diccionario_base.txt"
@@ -224,6 +227,18 @@ def cmd_benchmark(args: argparse.Namespace) -> None:
     print("Graficas (SVG): " + ", ".join(str(r) for r in rutas_graficas))
 
 
+def cmd_ui(args: argparse.Namespace) -> None:
+    iniciar_servidor_web(
+        raiz_proyecto=RAIZ,
+        host=args.host,
+        port=args.port,
+        abrir_navegador=not args.no_browser,
+        diccionario_path=Path(args.diccionario),
+        objetivos_path=Path(args.objetivos),
+        resultados_dir=RESULTADOS_DIR,
+    )
+
+
 def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Auditor y Descifrador Concurrente de Contraseñas / Hashes"
@@ -270,6 +285,15 @@ def construir_parser() -> argparse.ArgumentParser:
     p_bench.add_argument("--sin-hilos", action="store_true",
                           help="Omite las corridas con threading (solo secuencial + procesos)")
     p_bench.set_defaults(func=cmd_benchmark)
+
+    # ui (Dashboard Web local V3, 100% stdlib)
+    p_ui = sub.add_parser("ui", help="Inicia el Dashboard Web local (Python stdlib, sin dependencias)")
+    p_ui.add_argument("--host", default="127.0.0.1", help="Direccion de escucha (por defecto 127.0.0.1)")
+    p_ui.add_argument("--port", type=int, default=8000, help="Puerto HTTP local (por defecto 8000)")
+    p_ui.add_argument("--no-browser", action="store_true", help="No abrir automaticamente el navegador")
+    p_ui.add_argument("--diccionario", default=str(DICCIONARIO_DEFECTO))
+    p_ui.add_argument("--objetivos", default=str(RAIZ / "data" / "hashes_objetivo.csv"))
+    p_ui.set_defaults(func=cmd_ui)
 
     return parser
 

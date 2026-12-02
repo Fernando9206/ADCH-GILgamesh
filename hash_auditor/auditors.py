@@ -64,8 +64,30 @@ class AuditorSecuencial(BaseAuditor):
 
     nombre_modo = "secuencial"
 
+    def __init__(
+        self,
+        palabras: Sequence[str],
+        algoritmo: str,
+        incluir_extendido: bool = False,
+        on_hallazgo: OnHallazgo = None,
+        on_progress=None,
+        external_stop_event=None,
+    ):
+        super().__init__(palabras, algoritmo, incluir_extendido)
+        self.on_hallazgo = on_hallazgo
+        self.on_progress = on_progress
+        self.external_stop_event = external_stop_event
+
     def ejecutar(self, objetivos: Sequence) -> ResultadoAuditoria:
-        return auditar_secuencial(self.palabras, objetivos, self.algoritmo, self.incluir_extendido)
+        return auditar_secuencial(
+            self.palabras,
+            objetivos,
+            self.algoritmo,
+            self.incluir_extendido,
+            on_hallazgo=self.on_hallazgo,
+            on_progress=self.on_progress,
+            stop_event=self.external_stop_event,
+        )
 
 
 class _AuditorConcurrenteBase(BaseAuditor):
@@ -80,6 +102,8 @@ class _AuditorConcurrenteBase(BaseAuditor):
         tam_lote_palabras: int = DEFAULT_TAM_LOTE_PALABRAS,
         bitacora_path: str | Path = "results/bitacora.log",
         on_hallazgo: OnHallazgo = None,
+        on_progress=None,
+        external_stop_event=None,
     ):
         super().__init__(palabras, algoritmo, incluir_extendido)
         if num_trabajadores < 1:
@@ -88,6 +112,8 @@ class _AuditorConcurrenteBase(BaseAuditor):
         self.tam_lote_palabras = tam_lote_palabras
         self.bitacora_path = bitacora_path
         self.on_hallazgo = on_hallazgo
+        self.on_progress = on_progress
+        self.external_stop_event = external_stop_event
 
 
 class AuditorHilos(_AuditorConcurrenteBase):
@@ -98,7 +124,8 @@ class AuditorHilos(_AuditorConcurrenteBase):
     def ejecutar(self, objetivos: Sequence) -> ResultadoAuditoria:
         return auditar_hilos(
             self.palabras, objetivos, self.algoritmo, self.num_trabajadores,
-            self.incluir_extendido, self.tam_lote_palabras, self.bitacora_path, self.on_hallazgo,
+            self.incluir_extendido, self.tam_lote_palabras, self.bitacora_path,
+            self.on_hallazgo, self.on_progress, self.external_stop_event,
         )
 
 
@@ -110,7 +137,8 @@ class AuditorProcesos(_AuditorConcurrenteBase):
     def ejecutar(self, objetivos: Sequence) -> ResultadoAuditoria:
         return auditar_paralelo(
             self.palabras, objetivos, self.algoritmo, self.num_trabajadores,
-            self.incluir_extendido, self.tam_lote_palabras, self.bitacora_path, self.on_hallazgo,
+            self.incluir_extendido, self.tam_lote_palabras, self.bitacora_path,
+            self.on_hallazgo, self.on_progress, self.external_stop_event,
         )
 
 

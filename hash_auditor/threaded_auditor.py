@@ -16,14 +16,14 @@ multihilos")
 -----------------------------------------------------------------------
 El trabajo de esta auditoria (calcular hashes) es **CPU-bound**. En
 CPython, el *Global Interpreter Lock* (GIL) impide que el bytecode de dos
-hilos se ejecute realmente en paralelo sobre varios nucleos: aunque
-`hashlib` libera el GIL mientras calcula el digest en C, hacerlo para
-strings muy cortas (8-20 bytes, como las contraseñas candidatas) tiene un
-costo de adquisicion/liberacion del GIL que compite con el propio calculo,
-de modo que el *Speedup* real con hilos para ESTE tipo de carga suele ser
-muy inferior al de `multiprocessing` (que usa procesos con memoria e
-interprete independientes, sin GIL compartido) -- y en bibliotecas puras
-en Python puede incluso no haber mejora alguna.
+hilos se ejecute realmente en paralelo sobre varios nucleos. `hashlib`
+puede liberar el GIL mientras calcula el digest en C, pero solo cuando
+recibe mas de 2047 bytes de una sola vez. Las contraseñas candidatas son
+mucho mas cortas, de modo que tanto la generacion de mutaciones como cada
+hash se ejecutan con el GIL tomado. Por eso el *Speedup* real con hilos
+para ESTE tipo de carga es muy inferior al de `multiprocessing` (que usa
+procesos con memoria e interprete independientes, cada uno con su propio
+GIL), y puede incluso no haber mejora alguna.
 
 Este modulo permite MEDIR esa diferencia empiricamente (RF-12) comparando
 tres filas en la misma tabla de resultados: `secuencial`, `hilos (N)` y
@@ -159,6 +159,8 @@ def auditar_hilos(
     tam_lote_palabras: int = DEFAULT_TAM_LOTE_PALABRAS,
     bitacora_path: str | Path = "results/bitacora_hilos.log",
     on_hallazgo=None,
+    on_progress=None,
+    external_stop_event=None,
 ) -> ResultadoAuditoria:
     """
     Ejecuta la auditoria repartiendo el trabajo entre `num_trabajadores`
@@ -210,9 +212,14 @@ def auditar_hilos(
     ya_registrados: set[tuple[str, str]] = set()
     try:
         while len(hallazgos) < total_objetivos:
+            if external_stop_event is not None and external_stop_event.is_set():
+                stop_event.set()
+                break
             try:
                 usuario_id, password, h, worker, tiempo_rel = result_queue.get(timeout=POLL_TIMEOUT_SEG)
             except queue.Empty:
+                if on_progress is not None:
+                    on_progress(contador.valor, task_queue.qsize(), len(hallazgos), time.perf_counter() - inicio_perf)
                 if not productor.is_alive() and all(not t.is_alive() for t in trabajadores):
                     break
                 continue
@@ -225,6 +232,8 @@ def auditar_hilos(
             hallazgos.append(Hallazgo(usuario_id, password, h, worker, tiempo_rel))
             if on_hallazgo is not None:
                 on_hallazgo(usuario_id, password, worker, tiempo_rel)
+            if on_progress is not None:
+                on_progress(contador.valor, task_queue.qsize(), len(hallazgos), time.perf_counter() - inicio_perf)
 
         stop_event.set()
     finally:
@@ -246,6 +255,8 @@ def auditar_hilos(
             if clave not in ya_registrados:
                 ya_registrados.add(clave)
                 hallazgos.append(Hallazgo(usuario_id, password, h, worker, tiempo_rel))
+                if on_hallazgo is not None:
+                    on_hallazgo(usuario_id, password, worker, tiempo_rel)
 
     tiempo_total = time.perf_counter() - inicio_perf
     hallazgos.sort(key=lambda hz: hz.tiempo_hallazgo_seg)

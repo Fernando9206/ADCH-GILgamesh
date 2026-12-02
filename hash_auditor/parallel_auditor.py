@@ -218,6 +218,8 @@ def auditar_paralelo(
     tam_lote_palabras: int = DEFAULT_TAM_LOTE_PALABRAS,
     bitacora_path: str | Path = "results/bitacora_compartida.log",
     on_hallazgo=None,
+    on_progress=None,
+    external_stop_event=None,
     **kwargs,
 ) -> ResultadoAuditoria:
     """
@@ -287,11 +289,22 @@ def auditar_paralelo(
     # deduplica por (hash, usuario_id) antes de contarlo, para no inflar
     # `len(hallazgos)` ni disparar `stop_event` antes de tiempo.
     ya_registrados: set[tuple[str, str]] = set()
+    def _qsize_seguro() -> int:
+        try:
+            return task_queue.qsize()
+        except (NotImplementedError, OSError):
+            return 0
+
     try:
         while len(hallazgos) < total_objetivos:
+            if external_stop_event is not None and external_stop_event.is_set():
+                stop_event.set()
+                break
             try:
                 usuario_id, password, h, worker, tiempo_rel = result_queue.get(timeout=POLL_TIMEOUT_SEG)
             except queue_module.Empty:
+                if on_progress is not None:
+                    on_progress(contador.value, _qsize_seguro(), len(hallazgos), time.perf_counter() - inicio_perf)
                 # ¿Ya no queda nadie trabajando? (todos los procesos terminaron
                 # sin que se completara el 100% -> se agoto el espacio de busqueda)
                 if not productor.is_alive() and all(not t.is_alive() for t in trabajadores):
@@ -313,6 +326,8 @@ def auditar_paralelo(
             hallazgos.append(hallazgo)
             if on_hallazgo is not None:
                 on_hallazgo(usuario_id, password, worker, tiempo_rel)
+            if on_progress is not None:
+                on_progress(contador.value, _qsize_seguro(), len(hallazgos), time.perf_counter() - inicio_perf)
 
         # RF-10: señal de parada global en cuanto se cumple la condicion de
         # termino (100% descifrado, o se agoto el espacio de busqueda).
@@ -339,6 +354,8 @@ def auditar_paralelo(
             if clave not in ya_registrados:
                 ya_registrados.add(clave)
                 hallazgos.append(Hallazgo(usuario_id, password, h, worker, tiempo_rel))
+                if on_hallazgo is not None:
+                    on_hallazgo(usuario_id, password, worker, tiempo_rel)
 
         task_queue.close()
         result_queue.close()

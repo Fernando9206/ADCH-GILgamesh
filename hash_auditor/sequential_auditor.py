@@ -81,6 +81,9 @@ def auditar_secuencial(
     objetivos: Sequence,
     algoritmo: str,
     incluir_extendido: bool = False,
+    on_hallazgo=None,
+    on_progress=None,
+    stop_event=None,
 ) -> ResultadoAuditoria:
     """
     Ejecuta la auditoria en modo 100% secuencial (RF-04).
@@ -99,9 +102,18 @@ def auditar_secuencial(
     hallazgos: List[Hallazgo] = []
     candidatos_evaluados = 0
     inicio = time.perf_counter()
+    ultimo_progreso = inicio
 
     for candidato in generar_candidatos(palabras, incluir_extendido):
         candidatos_evaluados += 1
+        if (candidatos_evaluados & 8191) == 0:
+            if stop_event is not None and stop_event.is_set():
+                break
+            if on_progress is not None:
+                ahora = time.perf_counter()
+                if ahora - ultimo_progreso >= 0.12:
+                    ultimo_progreso = ahora
+                    on_progress(candidatos_evaluados, 0, len(hallazgos), ahora - inicio)
         h = hash_fn(candidato.encode("utf-8")).hexdigest()
         if h in pendientes:
             tiempo_rel = time.perf_counter() - inicio
@@ -115,6 +127,8 @@ def auditar_secuencial(
                         tiempo_hallazgo_seg=tiempo_rel,
                     )
                 )
+                if on_hallazgo is not None:
+                    on_hallazgo(usuario_id, candidato, "secuencial", tiempo_rel)
             if not pendientes:
                 break  # early stopping: ya se recuperaron todas las contraseñas
 

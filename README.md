@@ -137,9 +137,30 @@ python -m unittest discover -s tests -v
 Incluye pruebas de: motor de hashes (los 3 algoritmos), reproducibilidad
 por `seed`, equivalencia de resultados entre los 3 motores, parada
 temprana (RF-10 — verifica que el `Event` detenga a los trabajadores
-mucho antes de agotar el espacio de búsqueda) e integridad concurrente
+mucho antes de agotar el espacio de búsqueda), integridad concurrente
 (RNF-02 — ningún hallazgo se pierde, incluso con contraseñas duplicadas
-entre usuarios o corriendo la misma auditoría varias veces).
+entre usuarios) y el servidor del Dashboard Web + SSE.
+
+### 3.6 Iniciar el Dashboard Web local (Interfaz Visual)
+
+```powershell
+python main.py ui
+```
+
+Levanta un servidor HTTP local (`http://127.0.0.1:8000`) usando **100%
+bibliotecas estándar de Python** (`http.server`, `threading`, `json`,
+Server-Sent Events) y abre automáticamente el navegador con las 3 vistas:
+
+1. **Pipeline en Vivo:** configuración de motor (`secuencial` / `hilos` /
+   `procesos`), trabajadores (`1/2/4/8`), algoritmo (`MD5`/`SHA-256`/`SHA-512`),
+   alcance (`rápido`/`extendido`), escenario 100% descifrable (*early
+   stopping*), monitor IPC en tiempo real, bitácora y tabla de hallazgos.
+2. **Benchmark (GIL vs. Procesos):** gráficas interactivas de las métricas
+   oficiales y botón para lanzar un benchmark real desde el navegador.
+3. **Matriz de Vulnerabilidad:** distribución de riesgo en vivo por cuenta.
+
+Opciones útiles: `--port 8080` para cambiar de puerto y `--no-browser` si
+no deseas abrir el navegador automáticamente.
 
 ## 4. Interpretación de resultados
 

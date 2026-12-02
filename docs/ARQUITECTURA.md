@@ -219,13 +219,16 @@ diferencia es `threading` vs. `multiprocessing`:
 
 El cálculo de hashes es **CPU-bound**. En CPython, el *Global Interpreter
 Lock* (GIL) impide que el bytecode de dos hilos se ejecute realmente en
-paralelo sobre varios núcleos. Aunque `hashlib` libera el GIL mientras
-calcula el dígest en C, para strings muy cortas (8-20 bytes, como las
-contraseñas candidatas) el costo de adquirir/liberar el GIL en cada
-llamada compite con el propio cálculo — por eso `threading` **no mejora,
-e incluso empeora**, el rendimiento de esta carga. `multiprocessing`, en
-cambio, usa procesos con intérprete y memoria independientes (sin GIL
-compartido), por lo que sí logra paralelismo real.
+paralelo sobre varios núcleos. `hashlib` puede liberar el GIL mientras
+calcula el dígest en C, pero solo cuando recibe más de 2047 bytes de una
+sola vez. Las contraseñas candidatas son mucho más cortas, así que tanto
+la generación de mutaciones como el cálculo de cada hash se ejecutan con
+el GIL tomado: agregar hilos no agrega capacidad de cómputo, pero sí
+cambios de contexto y competencia por candados. Por eso `threading` **no
+mejora de forma consistente, e incluso empeora**, el rendimiento de esta
+carga. `multiprocessing`, en cambio, usa procesos con intérprete y memoria
+independientes (cada uno con su propio GIL), por lo que sí logra
+paralelismo real.
 
 **Conclusión para el informe técnico:** no todo problema concurrente se
 beneficia de `threading` en Python; para carga CPU-bound, `multiprocessing`
